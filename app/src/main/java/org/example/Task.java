@@ -3,17 +3,16 @@ package org.example;
 import java.time.LocalDateTime;
 
 public class Task {
-    public static int idAcc = 0;
     private int id;
     private String description;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public Task(String description){
-        this.id = idAcc++;
+    public Task(int id, String description){
+        this.id = id;
         this.description = description;
-        this.status = "to-do";
+        this.status = "todo";
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
@@ -28,5 +27,33 @@ public class Task {
 
     public String getStatus() {
         return this.status;
+    }
+
+    public int getId() {
+        return this.id;
+    }
+
+    public String getDesciption() {
+        return this.description;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return this.createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return this.updatedAt;
+    }
+
+    public void setDescription(String newDesc) {
+        this.description = newDesc;
+    }
+
+    public void setStatus(String newStatus) {
+        this.status = newStatus;
+    }
+
+    public void setUpdatedAt() {
+        this.updatedAt = LocalDateTime.now();
     }
 }

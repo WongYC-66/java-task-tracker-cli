@@ -3,37 +3,73 @@
  */
 package org.example;
 
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
+
 public class App {
     public static void main(String[] args) {
-        ArrayList<Task> myAllTasks = new ArrayList<Task>();
         Boolean toLeave = false;
+
         String userInput;
         Scanner myScanner = new Scanner(System.in);
 
+        Gson gson = new GsonBuilder()
+                .registerTypeAdapter(LocalDateTime.class, new LocalDateTimeAdapter())
+                .create();
+
+        List<Task> myAllTasks = new ArrayList<Task>();
+        int lastId = 0;
+
+        try {
+            String jsonString = Files.readString(Path.of("tasks.json"));
+
+            Task[] taskArr = gson.fromJson(jsonString, Task[].class);
+            // Instead of reassigning, modify the existing list
+            myAllTasks.clear();
+            myAllTasks.addAll(Arrays.asList(taskArr));
+            lastId = myAllTasks.size() >= 1 ? myAllTasks.getLast().getId() : 0;
+        } catch (IOException e) {
+            System.err.println("Error reading file: " + e.getMessage());
+            e.printStackTrace();
+        } catch (JsonSyntaxException e) {
+            System.err.println("Invalid JSON format: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("Unexpected error: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        // main loop
         while (!toLeave) {
             System.out.println("--------------------");
             System.out.println("Menu");
-            System.out.println("1. list [done/todo/in-progress]");
-            System.out.println("2. add [task-name]");
-            System.out.println("3. update x [task-name]");
-            System.out.println("4. delete x");
-            System.out.println("5. mark-in-progress x");
-            System.out.println("6. mark-done x");
-            System.out.println("7. quit");
+            System.out.println("- list [done/todo/in-progress]");
+            System.out.println("- add [task-name]");
+            System.out.println("- update x [task-name]");
+            System.out.println("- delete x");
+            System.out.println("- mark-in-progress x");
+            System.out.println("- mark-done x");
+            System.out.println("- quit");
             System.out.println("Please Enter: ");
             System.out.println("--------------------");
             userInput = myScanner.nextLine();
 
             if (userInput.startsWith("add")) {
                 String newTaskName = userInput.substring(4);
-                myAllTasks.add(new Task(newTaskName));
+                lastId += 1;
+                myAllTasks.add(new Task(lastId, newTaskName));
             }
 
             if (userInput.startsWith("list")) {
@@ -51,8 +87,50 @@ public class App {
                 toDisplayList.forEach(t -> t.printSelf());
             }
 
+            if (userInput.startsWith("update")) {
+                int selectedId = Integer.parseInt(userInput.split(" ")[1]);
+                String newDesc = userInput.split(" ")[2];
+                Task taskToUpdate = myAllTasks
+                        .stream()
+                        .filter(t -> t.getId() == selectedId)
+                        .findFirst()
+                        .orElse(null);
+                taskToUpdate.setDescription(newDesc);
+                taskToUpdate.setUpdatedAt();
+            }
+
+            if (userInput.startsWith("delete")) {
+                int selectedId = Integer.parseInt(userInput.split(" ")[1]);
+                myAllTasks.removeIf(t -> t.getId() == selectedId);
+            }
+
+            if (userInput.startsWith("mark")) {
+                int selectedId = Integer.parseInt(userInput.split(" ")[1]);
+                if (userInput.contains("mark-in-progress")) {
+                    Task taskToMark = myAllTasks.stream()
+                            .filter(t -> t.getId() == selectedId)
+                            .findFirst()
+                            .orElse(null);
+                    taskToMark.setStatus("in-progress");
+                } else if (userInput.contains("mark-done")) {
+                    Task taskToMark = myAllTasks.stream()
+                            .filter(t -> t.getId() == selectedId)
+                            .findFirst()
+                            .orElse(null);
+                    taskToMark.setStatus("done");
+                }
+            }
+
             if (userInput.startsWith("quit")) {
-                return;
+                // write to JSON
+
+                try (FileWriter writer = new FileWriter("tasks.json")) {
+                    gson.toJson(myAllTasks, writer);
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+
+                toLeave = true;
             }
         }
         myScanner.close();
